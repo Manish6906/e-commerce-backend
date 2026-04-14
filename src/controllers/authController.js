@@ -16,6 +16,7 @@ exports.signup = async (req, res) => {
     name,
     email,
     password: hashedPassword,
+    provider: "local"
   });
 
   res.json({ msg: "User registered", user });
@@ -29,10 +30,21 @@ exports.login = async (req, res) => {
   const user = await User.findOne({ email });
   if (!user) return res.status(400).json({ msg: "User not found" });
 
+  // ❌ Google user trying normal login
+  if (user.provider === "google") {
+    return res.status(400).json({
+      msg: "Please login with Google",
+    });
+  }
+
   const isMatch = await bcrypt.compare(password, user.password);
   if (!isMatch) return res.status(400).json({ msg: "Invalid password" });
 
-  const token = jwt.sign({ id: user._id }, "secret", { expiresIn: "1d" });
+  const token = jwt.sign(
+    { id: user._id },
+    process.env.JWT_SECRET,
+    { expiresIn: "1d" }
+  );
 
   res.json({ token, user });
 };
@@ -45,25 +57,25 @@ exports.googleSignup = async (req, res) => {
   try {
     const userExist = await User.findOne({ email });
 
-    // ❌ already exist
     if (userExist) {
       return res.status(400).json({
         msg: "User already exists, please login",
       });
     }
 
-    // ✅ create user
     const user = await User.create({
       name,
       email,
-      password: "", // no password
+      password: null,
       photo,
       provider: "google",
     });
 
-    const token = jwt.sign({ id: user._id }, "secret", {
-      expiresIn: "1d",
-    });
+    const token = jwt.sign(
+      { id: user._id },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
 
     res.json({
       msg: "Google signup successful",
@@ -83,24 +95,23 @@ exports.googleLogin = async (req, res) => {
   try {
     const user = await User.findOne({ email });
 
-    // ❌ not registered
     if (!user) {
       return res.status(400).json({
         msg: "User not registered. Please signup first.",
       });
     }
 
-    // ❌ agar normal user hai (optional check)
     if (user.provider !== "google") {
       return res.status(400).json({
         msg: "Please login with email & password",
       });
     }
 
-    // ✅ login
-    const token = jwt.sign({ id: user._id }, "secret", {
-      expiresIn: "1d",
-    });
+    const token = jwt.sign(
+      { id: user._id },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
 
     res.json({
       msg: "Google login successful",
