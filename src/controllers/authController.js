@@ -30,7 +30,7 @@ exports.login = async (req, res) => {
   const user = await User.findOne({ email });
   if (!user) return res.status(400).json({ msg: "User not found" });
 
-  // ❌ Google user trying normal login
+  //  Google user trying normal login
   if (user.provider === "google") {
     return res.status(400).json({
       msg: "Please login with Google",
